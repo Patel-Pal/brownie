@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --bb-espresso: #24140d;
+  --bb-chocolate: #3b2117;
+  --bb-cocoa: #5a301f;
+  --bb-caramel: #b86b35;
+  --bb-gold: #d4a373;
+  --bb-cream: #fbf6ef;
+  --bb-beige: #f2e6d8;
+  --bb-sand: #e6d5c3;
+  --bb-ink: #2b1a12;
+  --bb-muted: #6e5547;
+}
+
+@theme inline {
+  --color-espresso: var(--bb-espresso);
+  --color-chocolate: var(--bb-chocolate);
+  --color-cocoa: var(--bb-cocoa);
+  --color-caramel: var(--bb-caramel);
+  --color-gold: var(--bb-gold);
+  --color-cream: var(--bb-cream);
+  --color-beige: var(--bb-beige);
+  --color-sand: var(--bb-sand);
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bb-cream);
+  color: var(--bb-ink);
+}
+
+body {
+  background-color: var(--bb-cream);
+  color: var(--bb-ink);
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+/* Editorial masonry layout */
+.masonry-grid {
+  column-count: 1;
+  column-gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .masonry-grid {
+    column-count: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  .masonry-grid {
+    column-count: 3;
+  }
+}
+
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 1.25rem;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

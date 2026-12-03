@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="108" fill="#2C1810"/>
+  <rect x="40" y="40" width="432" height="432" rx="76" fill="none" stroke="#D4A373" stroke-width="8" stroke-opacity="0.55"/>
+  <rect x="128" y="128" width="256" height="256" rx="48" fill="#5A301F"/>
+  <path d="M128 192C164 164 200 218 256 188C312 158 348 212 384 184V238C348 266 312 220 256 248C200 276 164 224 128 252V192Z" fill="#B86B35"/>
+  <text x="256" y="346" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="108" fill="#FBF6EF" letter-spacing="6">BB</text>
+</svg>

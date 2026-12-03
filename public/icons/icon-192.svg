@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <rect width="192" height="192" rx="40" fill="#2C1810"/>
+  <rect x="16" y="16" width="160" height="160" rx="28" fill="none" stroke="#D4A373" stroke-width="3" stroke-opacity="0.6"/>
+  <path d="M52 72C52 61 61 52 72 52H120C131 52 140 61 140 72V120C140 131 131 140 120 140H72C61 140 52 131 52 120V72Z" fill="#5A301F"/>
+  <path d="M52 76C64 66 76 84 96 74C116 64 128 82 140 72V92C128 102 116 86 96 96C76 106 64 88 52 98V76Z" fill="#B86B35"/>
+  <text x="96" y="128" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="38" fill="#FBF6EF" letter-spacing="2">BB</text>
+</svg>
