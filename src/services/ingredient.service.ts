@@ -4,6 +4,7 @@ import { INGREDIENT_SKU_PREFIX, type IngredientCategory } from "@/constants/inve
 import { DomainError } from "@/lib/errors";
 import { runInTransaction } from "@/lib/db-transaction";
 import { connectDB } from "@/lib/mongodb";
+import { CACHE_KEYS, CACHE_TTL, cacheGet, cacheSet, invalidateIngredientsCache } from "@/lib/redis";
 import { roundQuantity, formatStock } from "@/lib/units";
 import type {
   IngredientCreateInput,
@@ -56,9 +57,19 @@ function parseExpiry(value: string | undefined): Date | null {
 
 export async function listIngredients(): Promise<IngredientDTO[]> {
   await connectDB();
+
+  const cached = await cacheGet<IngredientDTO[]>(CACHE_KEYS.INGREDIENTS_LIST);
+  if (cached) return cached;
+
   const now = new Date();
-  const docs = await Ingredient.find({ deletedAt: null }).sort({ name: 1 }).lean();
-  return docs.map((d) => mapIngredient(d as unknown as IngredientSource, now));
+  const docs = await Ingredient.find({ deletedAt: null })
+    .sort({ name: 1 })
+    .select("-__v")
+    .lean();
+  const result = docs.map((d) => mapIngredient(d as unknown as IngredientSource, now));
+
+  await cacheSet(CACHE_KEYS.INGREDIENTS_LIST, result, CACHE_TTL.INGREDIENTS_LIST);
+  return result;
 }
 
 export async function getIngredientDTO(id: string): Promise<IngredientDTO | null> {
@@ -126,6 +137,7 @@ export async function createIngredient(
     ipAddress,
   });
 
+  await invalidateIngredientsCache();
   return mapIngredient(created.toObject());
 }
 
@@ -168,6 +180,7 @@ export async function updateIngredient(
     ipAddress,
   });
 
+  await invalidateIngredientsCache();
   return mapIngredient(updated.toObject());
 }
 
@@ -200,6 +213,8 @@ export async function deleteIngredient(id: string, { actor, ipAddress }: AuditCo
     metadata: { name: doc.name, sku: doc.sku },
     ipAddress,
   });
+
+  await invalidateIngredientsCache();
 }
 
 function movementFor(input: StockAdjustmentInput): {
@@ -290,6 +305,7 @@ export async function adjustIngredientStock(
     ipAddress,
   });
 
+  await invalidateIngredientsCache();
   return mapIngredient(updated.toObject());
 }
 

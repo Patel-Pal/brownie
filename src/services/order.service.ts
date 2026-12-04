@@ -218,9 +218,14 @@ export async function listOrders(actor: SessionUser, params: OrderListParams): P
     filter.$or = [{ orderNumber: pattern }, { customerName: pattern }, { customerPhone: pattern }];
   }
 
+  // Kitchen scope: oldest first so the chef sees the longest-waiting order at the top.
+  // All other scopes: newest first.
+  const sortOrder = params.scope === "kitchen" ? { placedAt: 1 as const } : { placedAt: -1 as const };
+
   const docs = await Order.find(filter)
-    .sort({ placedAt: -1 })
+    .sort(sortOrder)
     .limit(Math.min(params.limit ?? 100, 200))
+    .select("-__v -statusHistory -specialInstructions")
     .lean();
 
   return toOrderDTOs(docs as unknown as OrderSource[]);

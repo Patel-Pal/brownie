@@ -115,10 +115,21 @@ const OrderSchema = new Schema<IOrder>(
   { timestamps: true }
 );
 
-OrderSchema.index({ status: 1, placedAt: -1 });
+// Waiter "My orders" panel — filters by waiter + status + time
+OrderSchema.index({ waiter: 1, status: 1, placedAt: -1 });
+// Waiter order list without status filter (History tab)
 OrderSchema.index({ waiter: 1, placedAt: -1 });
+// Kitchen display — active statuses ordered oldest-first so the chef sees oldest first
+OrderSchema.index({ status: 1, placedAt: 1 });
+// General status + time filter (admin views, billing)
+OrderSchema.index({ status: 1, placedAt: -1 });
+// Payment lookup for completed orders
+OrderSchema.index({ paymentStatus: 1, status: 1 });
+// Search by customer fields
 OrderSchema.index({ customerPhone: 1 });
 OrderSchema.index({ customerName: 1 });
+// Receipt lookup
+OrderSchema.index({ receiptNumber: 1 });
 
 export const Order: Model<IOrder> =
   (mongoose.models.Order as Model<IOrder>) || mongoose.model<IOrder>("Order", OrderSchema);

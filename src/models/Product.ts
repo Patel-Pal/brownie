@@ -70,6 +70,13 @@ const ProductSchema = new Schema<IProduct>(
   { timestamps: true }
 );
 
+// Storefront: active products per category, sorted by featured then sales
+ProductSchema.index({ deletedAt: 1, category: 1, isAvailable: 1, isFeatured: -1, salesCount: -1 });
+// Admin list: all non-deleted products sorted by featured then name
+ProductSchema.index({ deletedAt: 1, isFeatured: -1, name: 1 });
+// Best sellers endpoint
+ProductSchema.index({ deletedAt: 1, isAvailable: 1, salesCount: -1 });
+// Legacy / existing kept for compatibility
 ProductSchema.index({ category: 1, isAvailable: 1, deletedAt: 1 });
 ProductSchema.index({ salesCount: -1, isAvailable: 1 });
 ProductSchema.index({ name: "text", shortDescription: "text", tags: "text" });

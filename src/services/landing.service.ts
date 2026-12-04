@@ -168,41 +168,76 @@ export async function getPublicProducts(filters?: {
     return items;
   }
 
-  const query: Record<string, unknown> = { deletedAt: null };
+  const matchStage: Record<string, unknown> = { deletedAt: null };
+
   if (filters?.categorySlug && filters.categorySlug !== "all") {
     const categoryDoc = await Category.findOne({
       slug: filters.categorySlug,
       isActive: true,
       deletedAt: null,
-    }).lean();
+    })
+      .select("_id")
+      .lean();
     if (!categoryDoc) return [];
-    query.category = categoryDoc._id;
+    matchStage.category = categoryDoc._id;
   }
 
   if (filters?.search?.trim()) {
     const escaped = filters.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(escaped, "i");
-    query.$or = [{ name: regex }, { shortDescription: regex }, { tags: regex }];
+    matchStage.$or = [{ name: regex }, { shortDescription: regex }, { tags: regex }];
   }
 
-  const cursor = Product.find(query)
-    .populate({
-      path: "category",
-      select: "name slug",
-      match: { isActive: true, deletedAt: null },
-    })
-    .sort(filters?.bestSellersOnly ? { salesCount: -1 } : { isFeatured: -1, salesCount: -1 });
+  const sortStage = filters?.bestSellersOnly
+    ? { salesCount: -1 as const }
+    : { isFeatured: -1 as const, salesCount: -1 as const };
+
+  const pipeline: mongoose.PipelineStage[] = [
+    { $match: matchStage },
+    {
+      $lookup: {
+        from: "categories",
+        localField: "category",
+        foreignField: "_id",
+        as: "categoryDoc",
+      },
+    },
+    {
+      $match: {
+        categoryDoc: { $ne: [] },
+        "categoryDoc.isActive": true,
+        "categoryDoc.deletedAt": null,
+      },
+    },
+    {
+      $addFields: {
+        category: { $arrayElemAt: ["$categoryDoc", 0] },
+      },
+    },
+    { $sort: sortStage },
+  ];
 
   if (filters?.bestSellersOnly) {
-    cursor.limit(6);
+    pipeline.push({ $limit: 6 });
   }
 
-  const docs = await cursor.lean();
+  pipeline.push({
+    $project: {
+      __v: 0,
+      categoryDoc: 0,
+      "category.__v": 0,
+      "category.description": 0,
+      "category.image": 0,
+      "category.sortOrder": 0,
+      "category.isActive": 0,
+      "category.createdAt": 0,
+      "category.updatedAt": 0,
+      "category.deletedAt": 0,
+    },
+  });
 
-  // Products whose category is inactive or deleted are hidden from the storefront.
-  return docs
-    .filter((d) => d.category)
-    .map((d) => mapProduct(d as unknown as ProductSource));
+  const docs = await Product.aggregate<ProductSource>(pipeline);
+  return docs.map((d) => mapProduct(d));
 }
 
 export async function getLandingData(): Promise<LandingPayload> {

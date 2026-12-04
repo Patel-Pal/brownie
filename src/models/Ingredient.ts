@@ -43,6 +43,9 @@ const IngredientSchema = new Schema<IIngredient>(
   { timestamps: true }
 );
 
+// List query: active ingredients sorted by name
+IngredientSchema.index({ deletedAt: 1, name: 1 });
+// Stock status checks (Phase 6 will use these heavily)
 IngredientSchema.index({ currentStock: 1, minimumStock: 1 });
 IngredientSchema.index({ expiryDate: 1 });
 

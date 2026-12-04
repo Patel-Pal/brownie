@@ -2,6 +2,7 @@ import mongoose, { type ClientSession } from "mongoose";
 import { DomainError } from "@/lib/errors";
 import { runInTransaction } from "@/lib/db-transaction";
 import { connectDB } from "@/lib/mongodb";
+import { CACHE_KEYS, CACHE_TTL, cacheGet, cacheSet, invalidateRecipeCache } from "@/lib/redis";
 import { isSameFamily, UNIT_META, type UnitCode } from "@/lib/units";
 import type { RecipeInput, RecipeLineInput, RecipeUpdateInput } from "@/lib/validations/recipe";
 import { Ingredient, Product, Recipe } from "@/models";
@@ -86,7 +87,17 @@ export async function listRecipes(productId?: string): Promise<RecipeDTO[]> {
   if (productId) {
     if (!mongoose.isValidObjectId(productId)) return [];
     filter.product = productId;
+
+    // Cache per-product recipe lists (most common usage pattern)
+    const cacheKey = CACHE_KEYS.RECIPES_BY_PRODUCT(productId);
+    const cached = await cacheGet<RecipeDTO[]>(cacheKey);
+    if (cached) return cached;
+
+    const result = await fetchRecipeDTOs(filter);
+    await cacheSet(cacheKey, result, CACHE_TTL.RECIPES_BY_PRODUCT);
+    return result;
   }
+
   return fetchRecipeDTOs(filter);
 }
 
@@ -167,6 +178,7 @@ export async function createRecipe(
     ipAddress,
   });
 
+  await invalidateRecipeCache(input.productId);
   return mapRecipe(created.toObject() as unknown as RecipeSource, ingredientMap, product.name);
 }
 
@@ -227,6 +239,7 @@ export async function updateRecipe(
     ipAddress,
   });
 
+  await invalidateRecipeCache(existing.product.toString());
   const dto = await getRecipe(id);
   if (!dto) throw new DomainError("NOT_FOUND", "Recipe not found.", 404);
   return dto;
@@ -259,4 +272,6 @@ export async function deleteRecipe(id: string, { actor, ipAddress }: AuditContex
     metadata: { name: existing.name },
     ipAddress,
   });
+
+  await invalidateRecipeCache(existing.product.toString());
 }

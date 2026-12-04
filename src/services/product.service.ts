@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { DomainError } from "@/lib/errors";
 import { connectDB } from "@/lib/mongodb";
-import { invalidateMenuCache } from "@/lib/redis";
+import { CACHE_KEYS, CACHE_TTL, cacheGet, cacheSet, invalidateMenuCache } from "@/lib/redis";
 import type { ProductInput, ProductUpdateInput } from "@/lib/validations/menu";
 import { Category, Product, Recipe } from "@/models";
 import { recordAuditLog } from "@/services/audit.service";
@@ -59,10 +59,15 @@ export async function getProductDTO(id: string): Promise<ProductDTO | null> {
 
 export async function listProductsAdmin(): Promise<ProductDTO[]> {
   await connectDB();
+
+  const cached = await cacheGet<ProductDTO[]>(CACHE_KEYS.PRODUCTS_ADMIN);
+  if (cached) return cached;
+
   const [products, counts] = await Promise.all([
     Product.find({ deletedAt: null })
       .populate("category", "name slug")
       .sort({ isFeatured: -1, name: 1 })
+      .select("-__v -description")
       .lean(),
     Recipe.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
       { $match: { deletedAt: null } },
@@ -71,12 +76,15 @@ export async function listProductsAdmin(): Promise<ProductDTO[]> {
   ]);
 
   const countMap = new Map(counts.map((c) => [c._id.toString(), c.count]));
-  return products.map((p) =>
+  const result = products.map((p) =>
     mapProduct(
       p as unknown as ProductSource,
       countMap.get((p._id as mongoose.Types.ObjectId).toString()) ?? 0
     )
   );
+
+  await cacheSet(CACHE_KEYS.PRODUCTS_ADMIN, result, CACHE_TTL.PRODUCTS_ADMIN);
+  return result;
 }
 
 export async function createProduct(

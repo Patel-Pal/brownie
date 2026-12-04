@@ -18,14 +18,22 @@ export const CACHE_KEYS = {
   PUBLIC_LANDING: "bb:public:landing",
   PUBLIC_MENU: "bb:public:menu",
   CATEGORIES: "bb:categories:active",
+  CATEGORIES_ADMIN: "bb:categories:admin",
   SETTINGS: "bb:settings:store",
+  PRODUCTS_ADMIN: "bb:products:admin",
+  INGREDIENTS_LIST: "bb:ingredients:list",
+  RECIPES_BY_PRODUCT: (productId: string) => `bb:recipes:product:${productId}`,
 } as const;
 
 export const CACHE_TTL = {
   PUBLIC_LANDING: 120,
   PUBLIC_MENU: 120,
   CATEGORIES: 300,
+  CATEGORIES_ADMIN: 60,
   SETTINGS: 300,
+  PRODUCTS_ADMIN: 30,
+  INGREDIENTS_LIST: 30,
+  RECIPES_BY_PRODUCT: 60,
 } as const;
 
 function getRedisClient(): Redis | null {
@@ -129,7 +137,23 @@ export async function getRedisStatus(): Promise<"connected" | "memory-fallback">
 
 /** Clears every cache that depends on categories, products or their availability. */
 export async function invalidateMenuCache(): Promise<void> {
-  await cacheDelete(CACHE_KEYS.PUBLIC_LANDING, CACHE_KEYS.CATEGORIES, CACHE_KEYS.PUBLIC_MENU);
+  await cacheDelete(
+    CACHE_KEYS.PUBLIC_LANDING,
+    CACHE_KEYS.CATEGORIES,
+    CACHE_KEYS.CATEGORIES_ADMIN,
+    CACHE_KEYS.PUBLIC_MENU,
+    CACHE_KEYS.PRODUCTS_ADMIN
+  );
+}
+
+/** Clears the ingredients cache. */
+export async function invalidateIngredientsCache(): Promise<void> {
+  await cacheDelete(CACHE_KEYS.INGREDIENTS_LIST);
+}
+
+/** Clears recipe caches for a specific product. */
+export async function invalidateRecipeCache(productId: string): Promise<void> {
+  await cacheDelete(CACHE_KEYS.RECIPES_BY_PRODUCT(productId), CACHE_KEYS.PRODUCTS_ADMIN);
 }
 
 export { getRedisClient };
