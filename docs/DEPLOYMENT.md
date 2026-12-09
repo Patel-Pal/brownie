@@ -38,6 +38,7 @@ npm run start  # runs: tsx server.ts --prod
 ## Production Hosting Notes
 
 - Socket.IO runs in the same Node process as Next.js (path `/socket.io`). Deploy on a persistent Node.js host (**Railway**, **Render**, **Fly.io**, or **AWS ECS / EC2**) rather than stateless serverless functions, because serverless platforms cannot hold WebSocket connections.
-- **Single instance only for now.** Socket.IO has no Redis adapter yet, so events emitted on one instance do not reach clients connected to another. Run one replica until the Redis adapter is added. Order data stays correct across replicas because it is stored in MongoDB and clients refetch on events, but real-time delivery would be incomplete.
+- **Multiple instances:** set `REDIS_URL`; the Socket.IO Redis adapter then shares events across instances. Because clients connect over HTTP long-polling first and upgrade to WebSocket, a multi-instance setup needs sticky sessions at the load balancer. Without Redis, run one replica.
+- **Fallback:** if the socket cannot connect (blocked proxy, serverless host), the waiter and kitchen screens poll every 5 seconds and the kitchen board shows "Auto-refresh" instead of "Live".
 - Make sure the host allows WebSocket upgrades (most platforms do by default; some proxies need `Upgrade` and `Connection` headers forwarded).
 - Always run behind HTTPS so `Secure` HTTP-only auth cookies are enforced automatically in `NODE_ENV=production`.

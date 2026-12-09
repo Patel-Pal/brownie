@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
+import { useSocketConnected } from "@/lib/socket/client";
 import type { OrderStatus, OrderAction, DiscountType, PaymentMethod, OrderType } from "@/constants/orders";
 import { useUiStore } from "@/stores/ui.store";
 import type {
@@ -33,6 +34,7 @@ export function useOrderList(
   const statusKey = options.statuses?.join(",") ?? "";
   const search = options.search?.trim() ?? "";
   const limit = options.limit ?? null;
+  const socketConnected = useSocketConnected();
 
   return useQuery({
     queryKey: orderKeys.list(scope, { statuses: statusKey, search, limit }),
@@ -46,8 +48,10 @@ export function useOrderList(
     },
     enabled: options.enabled ?? true,
     placeholderData: keepPreviousData,
-    // Socket events drive live updates; this interval is only a safety net for missed events.
-    refetchInterval: 45_000,
+    // Socket events drive live updates. If the socket is down (blocked proxy, serverless host,
+    // restart) fall back to fast polling so the chef never has to refresh by hand.
+    refetchInterval: socketConnected ? 45_000 : 5_000,
+    refetchOnWindowFocus: true,
   });
 }
 

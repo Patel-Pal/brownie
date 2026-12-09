@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ROLE_LABELS } from "@/constants/permissions";
+import { SalesOverview } from "@/features/analytics/SalesOverview";
 import {
   updateBusinessSettingsSchema,
   type UpdateBusinessSettingsInput,
@@ -234,6 +235,9 @@ export function AdminPhaseOneWorkspace() {
           </p>
         </div>
       </div>
+
+      {/* Sales overview: orders done, revenue, cash / UPI / card split */}
+      <SalesOverview />
 
       {/* Main Tabbed Workspace */}
       <div className="rounded-3xl border border-[#E6D5C3] bg-white shadow-sm">

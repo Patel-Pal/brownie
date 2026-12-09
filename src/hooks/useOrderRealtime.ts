@@ -2,23 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { io, type Socket } from "socket.io-client";
 import { ORDER_SOCKET_EVENTS, NOTIFICATION_EVENT, type NotificationPayload, type OrderEventPayload, type OrderSocketEvent } from "@/lib/socket/events";
-
-let sharedSocket: Socket | null = null;
-
-/** One Socket.IO connection per browser tab, shared by every dashboard widget. */
-function getSocket(): Socket {
-  if (!sharedSocket) {
-    sharedSocket = io({
-      path: "/socket.io",
-      withCredentials: true,
-      transports: ["websocket", "polling"],
-      reconnectionDelayMax: 5000,
-    });
-  }
-  return sharedSocket;
-}
+import { getSocket } from "@/lib/socket/client";
 
 export interface OrderRealtimeHandlers {
   onOrderEvent?: (event: OrderSocketEvent, payload: OrderEventPayload) => void;

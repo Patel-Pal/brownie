@@ -1,3 +1,4 @@
+import type { PipelineStage } from "mongoose";
 import {
   DEFAULT_BUSINESS_SETTINGS,
   GALLERY_ITEMS,
@@ -188,11 +189,11 @@ export async function getPublicProducts(filters?: {
     matchStage.$or = [{ name: regex }, { shortDescription: regex }, { tags: regex }];
   }
 
-  const sortStage = filters?.bestSellersOnly
-    ? { salesCount: -1 as const }
-    : { isFeatured: -1 as const, salesCount: -1 as const };
+  const sortStage: Record<string, 1 | -1> = filters?.bestSellersOnly
+    ? { salesCount: -1 }
+    : { isFeatured: -1, salesCount: -1 };
 
-  const pipeline: mongoose.PipelineStage[] = [
+  const pipeline: PipelineStage[] = [
     { $match: matchStage },
     {
       $lookup: {

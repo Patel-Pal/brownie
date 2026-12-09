@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, IconButton, Skeleton } from "@mui/material";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { SoundToggle } from "@/components/orders/SoundToggle";
 import { playAlertTone } from "@/lib/alert-sound";
 import { useOrderRealtime } from "@/hooks/useOrderRealtime";
+import { useSocketConnected } from "@/lib/socket/client";
 import { useOrderList } from "@/features/orders/orders.api";
 import { useSoundSettingsStore } from "@/stores/sound-settings.store";
 import { useUiStore } from "@/stores/ui.store";
@@ -42,9 +43,34 @@ export function KitchenBoard() {
     return () => window.clearInterval(id);
   }, []);
 
+  const socketConnected = useSocketConnected();
+  // Order ids already announced (by a socket event or by the polling fallback below), so one order never alerts twice.
+  const announcedRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    if (!data) return;
+    if (announcedRef.current === null) {
+      // First load: existing orders are not "new" arrivals.
+      announcedRef.current = new Set(data.map((order) => order.id));
+      return;
+    }
+    const announced = announcedRef.current;
+    const arrivals = data.filter((order) => order.status === "new" && !announced.has(order.id));
+    for (const order of data) announced.add(order.id);
+    if (arrivals.length === 0) return;
+    // Reached only when the socket missed the event (offline / blocked / reconnecting).
+    showToast(
+      arrivals.length === 1 ? `New order for ${arrivals[0].customerName}` : `${arrivals.length} new orders`,
+      "info"
+    );
+    if (soundEnabled) void playAlertTone("new");
+  }, [data, showToast, soundEnabled]);
+
   useOrderRealtime({
     onOrderEvent: (event, payload) => {
       if (event === "order:new") {
+        if (announcedRef.current?.has(payload.orderId)) return;
+        announcedRef.current?.add(payload.orderId);
         showToast(`New order for ${payload.customerName}`, "info");
         if (soundEnabled) void playAlertTone("new");
       } else if (event === "order:cancelled") {
@@ -75,6 +101,18 @@ export function KitchenBoard() {
             {grouped.new.length === 0
               ? "All caught up"
               : `${grouped.new.length} order${grouped.new.length === 1 ? "" : "s"} to make`}
+            <span
+              className={`ml-2 inline-flex items-center gap-1 text-xs font-semibold ${
+                socketConnected ? "text-emerald-700" : "text-amber-700"
+              }`}
+              title={socketConnected ? "Live updates connected" : "Live connection lost, checking every 5 seconds"}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${socketConnected ? "bg-emerald-600" : "bg-amber-500"}`}
+                aria-hidden="true"
+              />
+              {socketConnected ? "Live" : "Auto-refresh"}
+            </span>
           </p>
         </div>
         <div className="flex items-center gap-1">
