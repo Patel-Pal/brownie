@@ -105,6 +105,12 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
                   <span className="text-[#6E5547]">
                     {item.variationName} @ {money(item.unitPrice)}
                   </span>
+                  {item.addIceCream && (
+                    <>
+                      <br />
+                      <span className="text-[#6E5547]">+ Ice cream @ {money(item.iceCreamPrice)}</span>
+                    </>
+                  )}
                   {item.instructions && (
                     <>
                       <br />

@@ -18,6 +18,8 @@ export const orderItemSchema = z.object({
     .min(1, "Quantity must be at least 1.")
     .max(50, "Quantity cannot exceed 50 per item."),
   instructions: z.string().trim().max(200, "Keep item notes under 200 characters.").default(""),
+  /** The waiter's yes/no choice. The price is never sent by the client; the server reads it from settings. */
+  addIceCream: z.boolean().default(false),
 });
 
 export const orderCreateSchema = z.object({

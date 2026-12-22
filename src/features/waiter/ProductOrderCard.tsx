@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { Button, Chip, IconButton, TextField } from "@mui/material";
-import { Minus, Plus, StickyNote } from "lucide-react";
+import { Button, Chip, IconButton, TextField, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import { IceCreamCone, Minus, Plus, StickyNote } from "lucide-react";
+import { useIceCreamOption } from "@/features/orders/orders.api";
 import { formatCurrency } from "@/utils/format";
 import { usePosCartStore } from "@/stores/pos-cart.store";
 import { useUiStore } from "@/stores/ui.store";
@@ -18,6 +19,10 @@ export function ProductOrderCard({ product }: { product: ProductDTO }) {
   const [quantity, setQuantity] = useState(1);
   const [instructions, setInstructions] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
+  const iceCream = useIceCreamOption();
+  const [addIceCream, setAddIceCream] = useState(false);
+  // If the admin switches the option off while this card is open, the choice no longer applies.
+  const withIceCream = iceCream.enabled && addIceCream;
 
   const selected = product.variations.find((v) => v.name === variationName);
   const unavailable = !product.isAvailable || availableVariations.length === 0;
@@ -31,13 +36,15 @@ export function ProductOrderCard({ product }: { product: ProductDTO }) {
       categoryName: product.categoryName,
       variationName: selected.name,
       unitPrice: selected.price,
+      addIceCream: withIceCream,
       quantity,
       instructions: instructions.trim(),
     });
-    showToast(`${quantity} x ${product.name} (${selected.name}) added`, "success");
+    showToast(`${quantity} x ${product.name} (${selected.name})${withIceCream ? " with ice cream" : ""} added`, "success");
     setQuantity(1);
     setInstructions("");
     setNotesOpen(false);
+    setAddIceCream(false);
   };
 
   return (
@@ -92,6 +99,30 @@ export function ProductOrderCard({ product }: { product: ProductDTO }) {
 
       {!unavailable ? (
         <>
+          {iceCream.enabled ? (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#FBF6EF] px-3 py-2">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-[#24140D]">
+                <IceCreamCone className="h-4 w-4 text-[#B86B35]" aria-hidden="true" />
+                Add ice cream?
+                <span className="text-xs font-medium text-[#6E5547]">+{formatCurrency(iceCream.price)} each</span>
+              </span>
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                value={addIceCream ? "yes" : "no"}
+                onChange={(_, value: "yes" | "no" | null) => value && setAddIceCream(value === "yes")}
+                aria-label={`Add ice cream to ${product.name}`}
+              >
+                <ToggleButton value="no" sx={{ textTransform: "none", fontWeight: 700, px: 1.75, minHeight: 36 }}>
+                  No
+                </ToggleButton>
+                <ToggleButton value="yes" color="primary" sx={{ textTransform: "none", fontWeight: 700, px: 1.75, minHeight: 36 }}>
+                  Yes
+                </ToggleButton>
+              </ToggleButtonGroup>
+            </div>
+          ) : null}
+
           {/* Controls get the full card width so the Add label never wraps on small phones. */}
           <div className="mt-3 flex items-center gap-2">
             <div className="flex shrink-0 items-center rounded-full border border-[#E6D5C3] bg-[#FBF6EF]">
@@ -140,7 +171,7 @@ export function ProductOrderCard({ product }: { product: ProductDTO }) {
                 "&:hover": { backgroundColor: "#3B2117" },
               }}
             >
-              Add {selected ? formatCurrency(selected.price * quantity) : ""}
+              Add {selected ? formatCurrency((selected.price + (withIceCream ? iceCream.price : 0)) * quantity) : ""}
             </Button>
           </div>
 

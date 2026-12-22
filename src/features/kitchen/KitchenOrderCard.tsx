@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@mui/material";
-import { Check, Clock, Flame } from "lucide-react";
+import { Check, Clock, Flame, IceCreamCone } from "lucide-react";
 import { useOrderAction } from "@/features/orders/orders.api";
 import { orderPlacementLabel } from "@/features/orders/order-format";
 import { formatIstTime } from "@/lib/order-number";
@@ -62,6 +62,11 @@ export function KitchenOrderCard({ order, now }: KitchenOrderCardProps) {
             <div className="min-w-0">
               <p className="text-base font-bold leading-snug text-[#24140D]">{item.productName}</p>
               <p className="text-xs text-[#6E5547]">{item.variationName}</p>
+              {item.addIceCream ? (
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#FCE4EC] px-2 py-0.5 text-xs font-bold text-[#A3154E]">
+                  <IceCreamCone className="h-3.5 w-3.5" aria-hidden="true" /> With ice cream
+                </p>
+              ) : null}
               {item.instructions ? (
                 <p className="mt-1 flex items-start gap-1 text-xs font-semibold text-[#8A4B00]">
                   <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {item.instructions}

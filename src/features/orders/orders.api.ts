@@ -65,6 +65,13 @@ export function useTaxSettings() {
   });
 }
 
+/** Ice cream add-on set by the admin. `enabled` is false when it is switched off or has no price. */
+export function useIceCreamOption(): { enabled: boolean; price: number } {
+  const { data } = useTaxSettings();
+  const price = data?.iceCreamPrice ?? 0;
+  return { enabled: data?.iceCreamEnabled === true && price > 0, price };
+}
+
 export function useOrderDetail(orderId: string | null) {
   return useQuery({
     queryKey: orderKeys.detail(orderId ?? ""),

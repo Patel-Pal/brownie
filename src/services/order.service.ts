@@ -10,7 +10,7 @@ import { hasPermission } from "@/lib/permissions";
 import type { OrderEventPayload } from "@/lib/socket/events";
 import { emitOrderEvent } from "@/lib/socket/hub";
 import type { OrderCreateInput, OrderStatusActionInput } from "@/lib/validations/order";
-import { Counter, Order, Payment, Product } from "@/models";
+import { BusinessSettings, Counter, Order, Payment, Product } from "@/models";
 import { recordAuditLog } from "@/services/audit.service";
 import { mapOrder, type OrderSource, type PaymentSource } from "@/services/mappers";
 import type { OrderDTO, SessionUser } from "@/types";
@@ -135,7 +135,12 @@ export async function createOrder(
     });
   }
 
-  const { items, subtotal } = buildOrderLines(input.items, snapshots);
+  const settings = await BusinessSettings.findOne({ singletonKey: "default" })
+    .select("iceCreamEnabled iceCreamPrice")
+    .lean();
+  const iceCream = { enabled: settings?.iceCreamEnabled === true, price: settings?.iceCreamPrice ?? 0 };
+
+  const { items, subtotal } = buildOrderLines(input.items, snapshots, iceCream);
   const now = new Date();
   const sequence = await nextSequence(`order:${getIstDayKey(now)}`);
   const orderNumber = formatOrderNumber(now, sequence);
@@ -159,6 +164,8 @@ export async function createOrder(
         categoryName: item.categoryName,
         variationName: item.variationName,
         unitPrice: item.unitPrice,
+        addIceCream: item.addIceCream,
+        iceCreamPrice: item.iceCreamPrice,
         quantity: item.quantity,
         lineTotal: item.lineTotal,
         instructions: item.instructions,

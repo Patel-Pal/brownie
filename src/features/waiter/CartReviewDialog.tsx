@@ -7,7 +7,9 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   IconButton,
+  Switch,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -16,9 +18,9 @@ import {
 } from "@mui/material";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { ORDER_TYPE_LABELS, type OrderType } from "@/constants/orders";
-import { useCreateOrder } from "@/features/orders/orders.api";
+import { useCreateOrder, useIceCreamOption } from "@/features/orders/orders.api";
 import { orderCreateSchema } from "@/lib/validations/order";
-import { usePosCartStore, type CartFields } from "@/stores/pos-cart.store";
+import { usePosCartStore, cartUnitPrice, type CartFields } from "@/stores/pos-cart.store";
 import { formatCurrency } from "@/utils/format";
 
 interface CartReviewDialogProps {
@@ -41,13 +43,15 @@ export function CartReviewDialog({ open, onClose, onPlaced }: CartReviewDialogPr
   const specialInstructions = usePosCartStore((s) => s.specialInstructions);
   const setField = usePosCartStore((s) => s.setField);
   const setQuantity = usePosCartStore((s) => s.setQuantity);
+  const setIceCream = usePosCartStore((s) => s.setIceCream);
   const removeLine = usePosCartStore((s) => s.removeLine);
   const ensureIdempotencyKey = usePosCartStore((s) => s.ensureIdempotencyKey);
   const clearOrder = usePosCartStore((s) => s.clearOrder);
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const createOrder = useCreateOrder();
-  const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+  const iceCream = useIceCreamOption();
+  const subtotal = lines.reduce((sum, l) => sum + cartUnitPrice(l, iceCream) * l.quantity, 0);
 
   // Editing a field clears its stale validation message immediately.
   const updateField = <K extends keyof CartFields>(field: K, value: CartFields[K]) => {
@@ -73,6 +77,8 @@ export function CartReviewDialog({ open, onClose, onPlaced }: CartReviewDialogPr
         variationName: l.variationName,
         quantity: l.quantity,
         instructions: l.instructions,
+        // Only a yes/no: the server applies the admin's current price and rejects it if the option was switched off.
+        addIceCream: iceCream.enabled && Boolean(l.addIceCream),
       })),
     };
 
@@ -114,8 +120,24 @@ export function CartReviewDialog({ open, onClose, onPlaced }: CartReviewDialogPr
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-[#24140D]">{line.productName}</p>
                   <p className="text-xs text-[#6E5547]">
-                    {line.variationName} · {formatCurrency(line.unitPrice)} each
+                    {line.variationName} · {formatCurrency(cartUnitPrice(line, iceCream))} each
+                    {iceCream.enabled && line.addIceCream ? ` (incl. ice cream +${formatCurrency(iceCream.price)})` : ""}
                   </p>
+                  {iceCream.enabled ? (
+                    <FormControlLabel
+                      sx={{ ml: 0, mt: 0.25 }}
+                      label={<span className="text-xs font-semibold text-[#5A301F]">Add ice cream</span>}
+                      control={
+                        <Switch
+                          size="small"
+                          color="primary"
+                          checked={Boolean(line.addIceCream)}
+                          onChange={(e) => setIceCream(line.key, e.target.checked)}
+                          slotProps={{ input: { "aria-label": `Add ice cream to ${line.productName}` } }}
+                        />
+                      }
+                    />
+                  ) : null}
                   {line.instructions ? (
                     <p className="mt-1 text-xs italic text-[#8F4E22]">Note: {line.instructions}</p>
                   ) : null}

@@ -102,6 +102,8 @@ export async function getPublicSettings(): Promise<BusinessSettingsDTO> {
     gstNumber: doc.gstNumber,
     gstEnabled: doc.gstEnabled !== false,
     taxPercentage: doc.taxPercentage,
+    iceCreamEnabled: doc.iceCreamEnabled === true,
+    iceCreamPrice: doc.iceCreamPrice ?? 0,
     currencySymbol: doc.currencySymbol,
     receiptFooterMessage: doc.receiptFooterMessage,
     heroHeading: doc.heroHeading,

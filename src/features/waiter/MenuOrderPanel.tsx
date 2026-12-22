@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { Button, Chip, InputAdornment, Skeleton, TextField } from "@mui/material";
 import { Search, ShoppingBag } from "lucide-react";
 import { useHydrated } from "@/hooks/useHydrated";
-import { usePosMenu } from "@/features/orders/orders.api";
-import { usePosCartStore } from "@/stores/pos-cart.store";
+import { usePosMenu, useIceCreamOption } from "@/features/orders/orders.api";
+import { usePosCartStore, cartUnitPrice } from "@/stores/pos-cart.store";
 import { formatCurrency } from "@/utils/format";
 import { CartReviewDialog } from "./CartReviewDialog";
 import { ProductOrderCard } from "./ProductOrderCard";
@@ -22,8 +22,9 @@ export function MenuOrderPanel({ onPlaced }: MenuOrderPanelProps) {
 
   const hydrated = useHydrated();
   const lines = usePosCartStore((s) => s.lines);
+  const iceCream = useIceCreamOption();
   const cartCount = hydrated ? lines.reduce((sum, l) => sum + l.quantity, 0) : 0;
-  const cartTotal = hydrated ? lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0) : 0;
+  const cartTotal = hydrated ? lines.reduce((sum, l) => sum + cartUnitPrice(l, iceCream) * l.quantity, 0) : 0;
 
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase();

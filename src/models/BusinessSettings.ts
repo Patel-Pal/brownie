@@ -16,6 +16,8 @@ export interface IBusinessSettings extends Document {
   gstNumber?: string;
   gstEnabled?: boolean;
   taxPercentage: number;
+  iceCreamEnabled?: boolean;
+  iceCreamPrice?: number;
   currencySymbol: string;
   receiptFooterMessage: string;
   heroHeading: string;
@@ -57,6 +59,8 @@ const BusinessSettingsSchema = new Schema<IBusinessSettings>(
     gstNumber: { type: String, trim: true },
     gstEnabled: { type: Boolean, default: true },
     taxPercentage: { type: Number, default: 5, min: 0, max: 28 },
+    iceCreamEnabled: { type: Boolean, default: false },
+    iceCreamPrice: { type: Number, default: 0, min: 0, max: 10000 },
     currencySymbol: { type: String, default: "₹" },
     receiptFooterMessage: { type: String, default: "" },
     heroHeading: { type: String, required: true, trim: true },

@@ -188,6 +188,8 @@ export interface OrderSource {
     categoryName: string;
     variationName: string;
     unitPrice: number;
+    addIceCream?: boolean;
+    iceCreamPrice?: number;
     quantity: number;
     lineTotal: number;
     instructions: string;
@@ -256,6 +258,9 @@ export function mapOrder(doc: OrderSource, payment?: PaymentSource | null): Orde
       categoryName: item.categoryName ?? "",
       variationName: item.variationName,
       unitPrice: item.unitPrice,
+      // Orders placed before this feature have no such fields, so they read as "no ice cream".
+      addIceCream: item.addIceCream === true,
+      iceCreamPrice: item.iceCreamPrice ?? 0,
       quantity: item.quantity,
       lineTotal: item.lineTotal,
       instructions: item.instructions ?? "",

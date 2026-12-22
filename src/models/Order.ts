@@ -14,6 +14,8 @@ export interface IOrderItem {
   categoryName: string;
   variationName: string;
   unitPrice: number;
+  addIceCream: boolean;
+  iceCreamPrice: number;
   quantity: number;
   lineTotal: number;
   instructions: string;
@@ -65,6 +67,8 @@ const OrderItemSchema = new Schema<IOrderItem>(
     categoryName: { type: String, default: "", trim: true },
     variationName: { type: String, required: true, trim: true },
     unitPrice: { type: Number, required: true, min: 0 },
+    addIceCream: { type: Boolean, default: false },
+    iceCreamPrice: { type: Number, default: 0, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
     lineTotal: { type: Number, required: true, min: 0 },
     instructions: { type: String, default: "", trim: true, maxlength: 200 },

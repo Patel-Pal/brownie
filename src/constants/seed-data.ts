@@ -20,6 +20,8 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettingsDTO = {
   gstNumber: "27AABCB9412K1Z5",
   gstEnabled: true,
   taxPercentage: 5,
+  iceCreamEnabled: false,
+  iceCreamPrice: 0,
   currencySymbol: "₹",
   receiptFooterMessage:
     "Thank you for sharing a little piece of brownie heaven with us! Follow @brownie_buddies_ on Instagram.",

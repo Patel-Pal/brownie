@@ -151,6 +151,10 @@ export interface BusinessSettingsDTO {
   /** Master switch: when false no GST is added to new bills (the rate below is kept for re-enabling). */
   gstEnabled: boolean;
   taxPercentage: number;
+  /** Master switch for the waiter's "add ice cream" option on each order item. */
+  iceCreamEnabled: boolean;
+  /** Extra charge per unit when ice cream is added. Set by the admin; there is no built-in price. */
+  iceCreamPrice: number;
   currencySymbol: string;
   receiptFooterMessage: string;
   heroHeading: string;
@@ -258,9 +262,14 @@ export interface OrderItemDTO {
   productName: string;
   categoryName: string;
   variationName: string;
-  /** Immutable price snapshot taken when the order was placed. */
+  /** Immutable price snapshot taken when the order was placed (without any ice cream). */
   unitPrice: number;
+  /** Whether the waiter added ice cream to this item. */
+  addIceCream: boolean;
+  /** Ice cream charge per unit, snapshotted at order time. 0 when ice cream was not added. */
+  iceCreamPrice: number;
   quantity: number;
+  /** (unitPrice + iceCreamPrice) x quantity. */
   lineTotal: number;
   instructions: string;
 }

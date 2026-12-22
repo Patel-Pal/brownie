@@ -207,6 +207,11 @@ function CheckoutForm({
                   {item.quantity} x {item.productName}
                 </p>
                 <p className="text-xs text-[#6E5547]">{item.variationName}</p>
+                {item.addIceCream ? (
+                  <p className="text-xs font-semibold text-[#8F4E22]">
+                    + Ice cream ({formatCurrency(item.iceCreamPrice)} each)
+                  </p>
+                ) : null}
               </div>
               <span className="font-semibold text-[#24140D]">{formatCurrency(item.lineTotal)}</span>
             </li>

@@ -86,6 +86,9 @@ function buildRows(data: ReceiptData, font: PDFFont): Row[] {
     rows.push({ left: first, right: money(item.lineTotal), size: 8 });
     for (const line of rest) rows.push({ left: line, size: 8 });
     rows.push({ left: `  @ ${money(item.unitPrice)} each`, size: 7 });
+    if (item.addIceCream) {
+      rows.push({ left: `  + Ice cream @ ${money(item.iceCreamPrice)} each`, size: 7 });
+    }
     if (item.instructions) {
       for (const line of wrapText(`  Note: ${item.instructions}`, font, 7, CONTENT_WIDTH)) {
         rows.push({ left: line, size: 7 });

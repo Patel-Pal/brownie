@@ -678,6 +678,8 @@ function StoreSettingsEditor({
       gstNumber: initialSettings.gstNumber ?? "",
       gstEnabled: initialSettings.gstEnabled,
       taxPercentage: initialSettings.taxPercentage,
+      iceCreamEnabled: initialSettings.iceCreamEnabled ?? false,
+      iceCreamPrice: initialSettings.iceCreamPrice ?? 0,
       currencySymbol: initialSettings.currencySymbol,
       receiptFooterMessage: initialSettings.receiptFooterMessage,
       heroHeading: initialSettings.heroHeading,
@@ -687,6 +689,7 @@ function StoreSettingsEditor({
   });
 
   const gstEnabled = useWatch({ control: form.control, name: "gstEnabled" });
+  const iceCreamEnabled = useWatch({ control: form.control, name: "iceCreamEnabled" });
 
   const saveMutation = useMutation({
     mutationFn: async (values: UpdateBusinessSettingsInput) => {
@@ -837,6 +840,48 @@ function StoreSettingsEditor({
               }
             />
           )}
+        />
+      </div>
+
+      <div className="space-y-3 rounded-2xl border border-[#E6D5C3] bg-[#FBF6EF] p-4">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-[#24140D]">Ice cream add-on</p>
+            <p className="mt-0.5 text-xs text-[#6E5547]">
+              {iceCreamEnabled
+                ? "Waiters can add ice cream to any order item. The price below is added per item to the bill."
+                : "Switched off. Waiters will not see the ice cream option."}
+            </p>
+          </div>
+          <Controller
+            control={form.control}
+            name="iceCreamEnabled"
+            render={({ field }) => (
+              <FormControlLabel
+                sx={{ mr: 0 }}
+                label={field.value ? "On" : "Off"}
+                control={
+                  <Switch
+                    color="success"
+                    checked={field.value}
+                    onChange={(e) => field.onChange(e.target.checked)}
+                    slotProps={{ input: { "aria-label": "Offer ice cream add-on" } }}
+                  />
+                }
+              />
+            )}
+          />
+        </div>
+        <TextField
+          size="small"
+          type="number"
+          label="Ice cream price per item"
+          disabled={!iceCreamEnabled}
+          slotProps={{ htmlInput: { min: 0, step: "any" } }}
+          error={Boolean(form.formState.errors.iceCreamPrice)}
+          helperText={form.formState.errors.iceCreamPrice?.message ?? "Charged for each unit that has ice cream added."}
+          sx={{ maxWidth: 280 }}
+          {...form.register("iceCreamPrice", { valueAsNumber: true })}
         />
       </div>
 
