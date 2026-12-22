@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ORDER_SOCKET_EVENTS, NOTIFICATION_EVENT, type NotificationPayload, type OrderEventPayload, type OrderSocketEvent } from "@/lib/socket/events";
-import { getSocket } from "@/lib/socket/client";
+import { getSocket, REALTIME_ENABLED } from "@/lib/socket/client";
 
 export interface OrderRealtimeHandlers {
   onOrderEvent?: (event: OrderSocketEvent, payload: OrderEventPayload) => void;
@@ -24,6 +24,8 @@ export function useOrderRealtime(handlers: OrderRealtimeHandlers = {}) {
   });
 
   useEffect(() => {
+    // Realtime is switched off (e.g. on Vercel): screens rely on query polling instead.
+    if (!REALTIME_ENABLED) return;
     const socket = getSocket();
     const refresh = () => {
       void queryClient.invalidateQueries({ queryKey: ["orders"] });

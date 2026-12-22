@@ -7,6 +7,13 @@ let sharedSocket: Socket | null = null;
 let connected = false;
 const listeners = new Set<() => void>();
 
+/**
+ * Whether this build talks to the Socket.IO server. Off on hosts that cannot run `server.ts`
+ * (Vercel), where `/socket.io` does not exist; there the screens poll instead.
+ * Inlined at build time from next.config.ts.
+ */
+export const REALTIME_ENABLED = process.env.NEXT_PUBLIC_REALTIME_ENABLED !== "false";
+
 function setConnected(value: boolean): void {
   if (connected === value) return;
   connected = value;
@@ -34,6 +41,7 @@ export function getSocket(): Socket {
 }
 
 function subscribe(listener: () => void): () => void {
+  if (!REALTIME_ENABLED) return () => {};
   getSocket();
   listeners.add(listener);
   return () => {

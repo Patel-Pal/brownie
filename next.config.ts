@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  env: {
+    // Vercel cannot run the custom Socket.IO server (server.ts), so realtime is off there and the
+    // waiter / kitchen screens poll every few seconds. Override with NEXT_PUBLIC_REALTIME_ENABLED.
+    NEXT_PUBLIC_REALTIME_ENABLED:
+      process.env.NEXT_PUBLIC_REALTIME_ENABLED ?? (process.env.VERCEL ? "false" : "true"),
+  },
   images: {
     remotePatterns: [
       {

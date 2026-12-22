@@ -6,7 +6,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { SoundToggle } from "@/components/orders/SoundToggle";
 import { playAlertTone } from "@/lib/alert-sound";
 import { useOrderRealtime } from "@/hooks/useOrderRealtime";
-import { useSocketConnected } from "@/lib/socket/client";
+import { REALTIME_ENABLED, useSocketConnected } from "@/lib/socket/client";
 import { useOrderList } from "@/features/orders/orders.api";
 import { useSoundSettingsStore } from "@/stores/sound-settings.store";
 import { useUiStore } from "@/stores/ui.store";
@@ -105,7 +105,13 @@ export function KitchenBoard() {
               className={`ml-2 inline-flex items-center gap-1 text-xs font-semibold ${
                 socketConnected ? "text-emerald-700" : "text-amber-700"
               }`}
-              title={socketConnected ? "Live updates connected" : "Live connection lost, checking every 5 seconds"}
+              title={
+                socketConnected
+                  ? "Live updates connected"
+                  : REALTIME_ENABLED
+                    ? "Live connection lost, checking every 5 seconds"
+                    : "Checking for new orders every 5 seconds"
+              }
             >
               <span
                 className={`h-2 w-2 rounded-full ${socketConnected ? "bg-emerald-600" : "bg-amber-500"}`}
