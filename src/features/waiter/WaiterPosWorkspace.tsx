@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge, Tab, Tabs } from "@mui/material";
 import { SoundToggle } from "@/components/orders/SoundToggle";
+import { ACTIVE_ORDER_STATUSES } from "@/constants/orders";
 import { playAlertTone } from "@/lib/alert-sound";
 import { useOrderRealtime } from "@/hooks/useOrderRealtime";
 import { useOrderList } from "@/features/orders/orders.api";
@@ -28,24 +29,56 @@ export function WaiterPosWorkspace() {
   const soundEnabled = useSoundSettingsStore((s) => s.soundEnabled);
   const showToast = useUiStore((s) => s.showToast);
 
+  // The waiter's active orders. Same query (and cache) as the My orders tab, polled in the background
+  // on every tab, so status changes show up without a page refresh even when sockets are unavailable.
+  const { data: activeOrders } = useOrderList("mine", { statuses: ACTIVE_ORDER_STATUSES });
   // Orders the chef has finished: they are waiting for the waiter to tap Paid, so they get a badge.
-  const { data: readyOrders } = useOrderList("mine", { statuses: ["ready"] });
-  const readyCount = readyOrders?.length ?? 0;
+  const readyCount = activeOrders?.filter((o) => o.status === "ready" && o.paymentStatus === "unpaid").length ?? 0;
 
-  // The server only sends this waiter events for orders they placed (user room), so every toast here is relevant.
+  // "orderId:status" pairs already announced, by a socket event or by polling, so nothing alerts twice.
+  const announcedRef = useRef<Set<string> | null>(null);
+
+  const announceReady = (key: string, customerName: string, placement: string) => {
+    announcedRef.current?.add(key);
+    showToast(`${customerName} (${placement}) is ready. Tap Paid in My orders to collect.`, "success");
+    if (soundEnabled) void playAlertTone("ready");
+  };
+
+  // Polling path: compare each fetch with what was seen before and announce orders that just became ready.
+  useEffect(() => {
+    if (!activeOrders) return;
+    if (announcedRef.current === null) {
+      // First load: orders that are already ready are not news.
+      announcedRef.current = new Set(activeOrders.map((o) => `${o.id}:${o.status}`));
+      return;
+    }
+    for (const order of activeOrders) {
+      const key = `${order.id}:${order.status}`;
+      if (announcedRef.current.has(key)) continue;
+      if (order.status === "ready") {
+        announceReady(key, order.customerName, orderPlacementLabel(order));
+      } else {
+        announcedRef.current.add(key);
+      }
+    }
+    // announceReady only reads the latest toast/sound settings; re-running on its identity is not needed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeOrders]);
+
+  // Socket path (when the custom server runs): instant alerts. The server only sends this waiter events
+  // for orders they placed (user room), so every toast here is relevant.
   useOrderRealtime({
     onOrderEvent: (event, payload) => {
       switch (event) {
         case "order:preparing":
           showToast(`${payload.customerName}'s order is being cooked`, "info");
           break;
-        case "order:ready":
-          showToast(
-            `${payload.customerName} (${orderPlacementLabel(payload)}) is ready. Tap Paid in My orders to collect.`,
-            "success"
-          );
-          if (soundEnabled) void playAlertTone("ready");
+        case "order:ready": {
+          const key = `${payload.orderId}:ready`;
+          if (announcedRef.current?.has(key)) break;
+          announceReady(key, payload.customerName, orderPlacementLabel(payload));
           break;
+        }
         case "order:rejected":
           showToast(`${payload.customerName}'s order was rejected: ${payload.reason || "no reason given"}`, "error");
           break;
