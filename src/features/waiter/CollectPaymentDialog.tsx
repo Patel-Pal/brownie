@@ -18,6 +18,7 @@ import { orderPlacementLabel } from "@/features/orders/order-format";
 import { calculateBill, effectiveTaxPercentage } from "@/lib/billing";
 import { createClientId } from "@/lib/ids";
 import { formatCurrency } from "@/utils/format";
+import { highlightedToggleSx } from "@/theme/toggle-styles";
 import type { OrderDTO } from "@/types";
 
 /** The waiter only records how the customer paid: cash or UPI. */
@@ -116,7 +117,7 @@ function CollectForm({
               aria-label="Payment method"
             >
               {WAITER_PAYMENT_METHODS.map((value) => (
-                <ToggleButton key={value} value={value} sx={{ textTransform: "none", fontWeight: 700, minHeight: 52, fontSize: "1rem" }}>
+                <ToggleButton key={value} value={value} sx={[highlightedToggleSx, { minHeight: 52, fontSize: "1rem" }]}>
                   {PAYMENT_METHOD_LABELS[value]}
                 </ToggleButton>
               ))}

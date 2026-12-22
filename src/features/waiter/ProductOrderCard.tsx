@@ -6,6 +6,7 @@ import { Button, Chip, IconButton, TextField, ToggleButton, ToggleButtonGroup } 
 import { IceCreamCone, Minus, Plus, StickyNote } from "lucide-react";
 import { useIceCreamOption } from "@/features/orders/orders.api";
 import { formatCurrency } from "@/utils/format";
+import { highlightedToggleSx } from "@/theme/toggle-styles";
 import { usePosCartStore } from "@/stores/pos-cart.store";
 import { useUiStore } from "@/stores/ui.store";
 import type { ProductDTO } from "@/types";
@@ -113,10 +114,10 @@ export function ProductOrderCard({ product }: { product: ProductDTO }) {
                 onChange={(_, value: "yes" | "no" | null) => value && setAddIceCream(value === "yes")}
                 aria-label={`Add ice cream to ${product.name}`}
               >
-                <ToggleButton value="no" sx={{ textTransform: "none", fontWeight: 700, px: 1.75, minHeight: 36 }}>
+                <ToggleButton value="no" sx={[highlightedToggleSx, { px: 1.75, minHeight: 36 }]}>
                   No
                 </ToggleButton>
-                <ToggleButton value="yes" color="primary" sx={{ textTransform: "none", fontWeight: 700, px: 1.75, minHeight: 36 }}>
+                <ToggleButton value="yes" sx={[highlightedToggleSx, { px: 1.75, minHeight: 36 }]}>
                   Yes
                 </ToggleButton>
               </ToggleButtonGroup>
