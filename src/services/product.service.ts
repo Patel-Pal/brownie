@@ -67,7 +67,8 @@ export async function listProductsAdmin(): Promise<ProductDTO[]> {
     Product.find({ deletedAt: null })
       .populate("category", "name slug")
       .sort({ isFeatured: -1, name: 1 })
-      .select("-__v -description")
+      // description must be loaded: the admin Edit dialog is pre-filled from this list.
+      .select("-__v")
       .lean(),
     Recipe.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
       { $match: { deletedAt: null } },

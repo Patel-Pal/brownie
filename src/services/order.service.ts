@@ -232,7 +232,8 @@ export async function listOrders(actor: SessionUser, params: OrderListParams): P
   const docs = await Order.find(filter)
     .sort(sortOrder)
     .limit(Math.min(params.limit ?? 100, 200))
-    .select("-__v -statusHistory -specialInstructions")
+    // statusHistory is not shown in any list view. specialInstructions must stay: the kitchen card shows the order note.
+    .select("-__v -statusHistory")
     .lean();
 
   return toOrderDTOs(docs as unknown as OrderSource[]);

@@ -208,7 +208,7 @@ export interface OrderSource {
   receiptNumber?: string | null;
   rejectionReason: string;
   cancellationReason: string;
-  statusHistory: { status: OrderStatus; at: Date; byName: string; byRole: string }[];
+  statusHistory?: { status: OrderStatus; at: Date; byName: string; byRole: string }[];
   placedAt: Date;
   completedAt?: Date | null;
   createdAt: Date;
@@ -279,7 +279,8 @@ export function mapOrder(doc: OrderSource, payment?: PaymentSource | null): Orde
     receiptNumber: doc.receiptNumber ?? null,
     rejectionReason: doc.rejectionReason ?? "",
     cancellationReason: doc.cancellationReason ?? "",
-    statusHistory: doc.statusHistory.map((entry) => ({
+    // List queries leave statusHistory out to keep payloads small, so it can be missing here.
+    statusHistory: (doc.statusHistory ?? []).map((entry) => ({
       status: entry.status,
       at: entry.at.toISOString(),
       byName: entry.byName,
